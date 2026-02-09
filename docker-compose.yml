@@ -1,0 +1,122 @@
+# Noon SFTP Connector SaaS - Docker Compose Configuration
+# This file sets up SFTPGo with PostgreSQL for the Noon SFTP Gateway
+
+version: '3.8'
+
+services:
+  # SFTPGo Server
+  sftpgo:
+    image: drakkan/sftpgo:latest
+    container_name: noon-sftpgo
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+      - "2022:22"
+    volumes:
+      - sftpgo_data:/var/lib/sftpgo/data
+      - sftpgo_config:/etc/sftpgo
+    environment:
+      - SFTPGO_HTTPD__BIND__PORT=8080
+      - SFTPGO_SFTPD__BIND__PORT=2022
+      - SFTPGO_DATA_PROVIDER__DRIVER=postgresql
+      - SFTPGO_DATA_PROVIDER__HOST=postgres
+      - SFTPGO_DATA_PROVIDER__PORT=5432
+      - SFTPGO_DATA_PROVIDER__NAME=sftpgo
+      - SFTPGO_DATA_PROVIDER__USERNAME=sftpgo
+      - SFTPGO_DATA_PROVIDER__PASSWORD=sftpgo_password
+      - SFTPGO_DATA_PROVIDER__SSLMODE=disable
+      - SFTPGO_WEBDAVD__BIND__PORT=0
+      - SFTPGO_SFTPD__BIND__ADDRESS=0.0.0.0
+      - SFTPGO_HTTPD__BIND__ADDRESS=0.0.0.0
+      - SFTPGO_LOGGING__LEVEL=INFO
+      - SFTPGO_OAUTH2__ENABLED=false
+      - SFTPGO_TELEMETRY__ENABLED=false
+    depends_on:
+      - postgres
+    networks:
+      - noon-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/v2/status"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Flask Backend API
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: noon-backend
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_ENV=production
+      - SECRET_KEY=your-secret-key-change-in-production
+      - DATABASE_URI=postgresql://sftpgo:sftpgo_password@postgres:5432/sftpgo
+      - SFTPGO_BASE_URL=http://sftpgo:8080/api/v2
+      - SFTPGO_API_KEY=${SFTPGO_API_KEY}
+      - SFTPGO_ADMIN_USER=admin
+      - SFTPGO_ADMIN_PASSWORD=${SFTPGO_ADMIN_PASSWORD}
+      - WEBHOOK_SECRET=${WEBHOOK_SECRET}
+      - CORS_ORIGINS=*
+    depends_on:
+      - postgres
+      - sftpgo
+    networks:
+      - noon-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: noon-postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres_password
+      - POSTGRES_DB=sftpgo
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - noon-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Nginx Reverse Proxy (optional, for production)
+  nginx:
+    image: nginx:alpine
+    container_name: noon-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - backend
+      - sftpgo
+    networks:
+      - noon-network
+    profiles:
+      - production
+
+networks:
+  noon-network:
+    driver: bridge
+
+volumes:
+  sftpgo_data:
+    driver: local
+  sftpgo_config:
+    driver: local
+  postgres_data:
+    driver: local

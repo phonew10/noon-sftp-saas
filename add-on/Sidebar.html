@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700&display=swap">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+  <?!= include('Sidebar.css'); ?>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <div class="logo">
+        <span class="material-icons">cloud_sync</span>
+      </div>
+      <div class="title">
+        <h1>Noon SFTP Connector</h1>
+        <p>Zero-Infrastructure Sync</p>
+      </div>
+    </div>
+
+    <!-- Not Configured State -->
+    <div id="not-configured" class="state hidden">
+      <div class="illustration">
+        <span class="material-icons">settings</span>
+      </div>
+      <h2>Get Started</h2>
+      <p>Configure your Noon SFTP connection to start syncing data.</p>
+      <button class="btn btn-primary" onclick="showConfig()">
+        <span class="material-icons">settings</span>
+        Configure Now
+      </button>
+    </div>
+
+    <!-- Configured State -->
+    <div id="configured" class="state">
+      <!-- Status Card -->
+      <div class="card status-card">
+        <div class="card-header">
+          <span class="material-icons">info</span>
+          <h3>Connection Status</h3>
+        </div>
+        <div class="card-body">
+          <div class="status-row">
+            <span class="label">Status:</span>
+            <span class="badge badge-success">Connected</span>
+          </div>
+          <div class="status-row">
+            <span class="label">Last Sync:</span>
+            <span id="last-sync" class="value">-</span>
+          </div>
+          <div class="status-row">
+            <span class="label">Region:</span>
+            <span id="region-display" class="value">-</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- SFTP Credentials Card -->
+      <div class="card credentials-card">
+        <div class="card-header">
+          <span class="material-icons">vpn_key</span>
+          <h3>SFTP Credentials</h3>
+          <button class="btn-icon" onclick="toggleCredentials()">
+            <span id="toggle-icon" class="material-icons">visibility</span>
+          </button>
+        </div>
+        <div class="card-body">
+          <div class="credential-row">
+            <span class="label">Host:</span>
+            <span id="sftp-host" class="value monospace">-</span>
+          </div>
+          <div class="credential-row">
+            <span class="label">Port:</span>
+            <span class="value">22</span>
+          </div>
+          <div class="credential-row">
+            <span class="label">Username:</span>
+            <span id="sftp-username" class="value monospace">-</span>
+          </div>
+          <div class="credential-row">
+            <span class="label">Password:</span>
+            <span id="sftp-password" class="value monospace masked">••••••••</span>
+          </div>
+          <div class="credential-row">
+            <span class="label">Inbound Dir:</span>
+            <span id="sftp-inbound" class="value monospace">-</span>
+          </div>
+          <div class="credential-row">
+            <span class="label">Outbound Dir:</span>
+            <span id="sftp-outbound" class="value monospace">-</span>
+          </div>
+        </div>
+        <div class="card-footer">
+          <button class="btn btn-small" onclick="copyCredentials()">
+            <span class="material-icons">content_copy</span>
+            Copy
+          </button>
+          <button class="btn btn-small" onclick="testConnection()">
+            <span class="material-icons">wifi</span>
+            Test
+          </button>
+        </div>
+      </div>
+
+      <!-- Sync Actions -->
+      <div class="card actions-card">
+        <div class="card-header">
+          <span class="material-icons">sync</span>
+          <h3>Sync Actions</h3>
+        </div>
+        <div class="card-body">
+          <button class="btn btn-primary btn-full" onclick="syncNow()">
+            <span class="material-icons">download</span>
+            Fetch Orders from Noon
+          </button>
+          <button class="btn btn-secondary btn-full" onclick="exportToNoon()">
+            <span class="material-icons">upload</span>
+            Export to Noon
+          </button>
+        </div>
+      </div>
+
+      <!-- Recent Activity -->
+      <div class="card activity-card">
+        <div class="card-header">
+          <span class="material-icons">history</span>
+          <h3>Recent Activity</h3>
+        </div>
+        <div class="card-body">
+          <div id="activity-list" class="activity-list">
+            <p class="empty-state">No recent activity</p>
+          </div>
+        </div>
+        <div class="card-footer">
+          <button class="btn btn-small" onclick="openLogsSheet()">
+            View All Logs
+          </button>
+        </div>
+      </div>
+
+      <!-- Settings -->
+      <div class="card settings-card">
+        <div class="card-header">
+          <span class="material-icons">settings</span>
+          <h3>Settings</h3>
+        </div>
+        <div class="card-body">
+          <button class="btn btn-secondary btn-full" onclick="showConfig()">
+            <span class="material-icons">tune</span>
+            Reconfigure
+          </button>
+          <button class="btn btn-danger btn-full" onclick="uninstall()">
+            <span class="material-icons">delete</span>
+            Disconnect
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading" class="loading hidden">
+      <div class="spinner"></div>
+      <p>Processing...</p>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden">
+      <span id="toast-message"></span>
+    </div>
+  </div>
+
+  <script src="//ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+  <script src="https://fonts.googleapis.com/jsapi"></script>
+  <?!= include('Sidebar.js'); ?>
+</body>
+</html>
